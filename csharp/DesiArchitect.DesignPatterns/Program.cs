@@ -113,6 +113,7 @@ void RunStrategy()
     PrintSubHeader("AFTER - Clean strategy swap (blast radius contained)");
     // Each strategy is its own class and loads ONLY its own key - CheckoutService doesn't
     // know or care which one. Under SIMULATE_BLAST_RADIUS=1, only PhonePe fails; the rest run.
+    using var strategySimulation = StrategyAfter.PaymentKeyVault.SimulateStrategyBlastRadius();
     var upiCheckout = new StrategyAfter.CheckoutService(new StrategyAfter.UpiPaymentStrategy());
     upiCheckout.Checkout(500);
 

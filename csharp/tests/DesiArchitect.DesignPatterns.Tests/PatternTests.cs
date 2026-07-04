@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using DesiArchitect.DesignPatterns.Shared;
 
 using StrategyAfter  = DesiArchitect.DesignPatterns.Strategy.After;
+using FactoryBefore  = DesiArchitect.DesignPatterns.Factory.Before;
 using FactoryAfter   = DesiArchitect.DesignPatterns.Factory.After;
 using ObserverAfter  = DesiArchitect.DesignPatterns.Observer.After;
 using DecoratorAfter = DesiArchitect.DesignPatterns.Decorator.After;
@@ -47,6 +48,45 @@ public class FactoryTests
     [Fact]
     public void Create_unknown_method_throws()
         => Assert.Throws<ArgumentException>(() => new FactoryAfter.PaymentStrategyFactory().Create("bitcoin"));
+
+    [Fact]
+    public void Scattered_creation_reuses_strategy_classes_without_strategy_blast_radius()
+    {
+        var original = Environment.GetEnvironmentVariable("SIMULATE_BLAST_RADIUS");
+        Environment.SetEnvironmentVariable("SIMULATE_BLAST_RADIUS", "1");
+        try
+        {
+            var result = new FactoryBefore.ScatteredCreation()
+                .ProcessCheckout("SubscriptionService", "phonepe", 350m);
+
+            Assert.True(result.Success);
+            Assert.Equal("PhonePe payment successful", result.Message);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SIMULATE_BLAST_RADIUS", original);
+        }
+    }
+
+    [Fact]
+    public void Centralized_factory_reuses_strategy_classes_without_strategy_blast_radius()
+    {
+        var original = Environment.GetEnvironmentVariable("SIMULATE_BLAST_RADIUS");
+        Environment.SetEnvironmentVariable("SIMULATE_BLAST_RADIUS", "1");
+        try
+        {
+            var checkout = new FactoryAfter.CheckoutService(new FactoryAfter.PaymentStrategyFactory());
+
+            var result = checkout.Checkout("phonepe", 350m);
+
+            Assert.True(result.Success);
+            Assert.Equal("PhonePe payment successful", result.Message);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SIMULATE_BLAST_RADIUS", original);
+        }
+    }
 }
 
 public class ObserverTests

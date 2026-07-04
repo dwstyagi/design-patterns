@@ -40,6 +40,7 @@ import { CheckoutService as StrategyCheckout } from './01-strategy/after/checkou
 import { UpiPaymentStrategy } from './01-strategy/after/upi-payment-strategy.js';
 import { RazorpayPaymentStrategy } from './01-strategy/after/razorpay-payment-strategy.js';
 import { PhonePePaymentStrategy } from './01-strategy/after/phonepe-payment-strategy.js';
+import { withStrategyBlastRadiusSimulation } from './01-strategy/after/payment-key-vault.js';
 
 // Factory
 import { ScatteredCreation } from './02-factory/before/scattered-creation.js';
@@ -76,14 +77,16 @@ async function runStrategy(): Promise<void> {
   printSubHeader('AFTER - Clean strategy swap (blast radius contained)');
   // Each strategy loads ONLY its own key, in its own constructor. Under
   // SIMULATE_BLAST_RADIUS=1, only PhonePe fails; UPI and Razorpay run untouched.
-  new StrategyCheckout(new UpiPaymentStrategy()).checkout(500);
-  new StrategyCheckout(new RazorpayPaymentStrategy()).checkout(1200);
-  try {
-    new StrategyCheckout(new PhonePePaymentStrategy()).checkout(800);
-  } catch (err) {
-    console.log(`  [After/PhonePe] isolated failure: ${(err as Error).message}`);
-    console.log('  [After] UPI + Razorpay already succeeded - only PhonePe is down (blast radius contained).');
-  }
+  withStrategyBlastRadiusSimulation(() => {
+    new StrategyCheckout(new UpiPaymentStrategy()).checkout(500);
+    new StrategyCheckout(new RazorpayPaymentStrategy()).checkout(1200);
+    try {
+      new StrategyCheckout(new PhonePePaymentStrategy()).checkout(800);
+    } catch (err) {
+      console.log(`  [After/PhonePe] isolated failure: ${(err as Error).message}`);
+      console.log('  [After] UPI + Razorpay already succeeded - only PhonePe is down (blast radius contained).');
+    }
+  });
 
   printInsight('New payment method? New class. CheckoutService stays untouched.');
 }
