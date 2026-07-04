@@ -73,10 +73,17 @@ async function runStrategy(): Promise<void> {
     console.log('  [error] payment-service module poisoned - UPI, Card, Wallet all blocked (blast radius).');
   }
 
-  printSubHeader('AFTER - Clean strategy swap');
+  printSubHeader('AFTER - Clean strategy swap (blast radius contained)');
+  // Each strategy loads ONLY its own key, in its own constructor. Under
+  // SIMULATE_BLAST_RADIUS=1, only PhonePe fails; UPI and Razorpay run untouched.
   new StrategyCheckout(new UpiPaymentStrategy()).checkout(500);
   new StrategyCheckout(new RazorpayPaymentStrategy()).checkout(1200);
-  new StrategyCheckout(new PhonePePaymentStrategy()).checkout(800);
+  try {
+    new StrategyCheckout(new PhonePePaymentStrategy()).checkout(800);
+  } catch (err) {
+    console.log(`  [After/PhonePe] isolated failure: ${(err as Error).message}`);
+    console.log('  [After] UPI + Razorpay already succeeded - only PhonePe is down (blast radius contained).');
+  }
 
   printInsight('New payment method? New class. CheckoutService stays untouched.');
 }

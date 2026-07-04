@@ -110,16 +110,25 @@ void RunStrategy()
         Console.WriteLine($"  [error] All payments down: {ex.Message}");
     }
 
-    PrintSubHeader("AFTER - Clean strategy swap");
-    // Each strategy is its own class - CheckoutService doesn't know or care which one
+    PrintSubHeader("AFTER - Clean strategy swap (blast radius contained)");
+    // Each strategy is its own class and loads ONLY its own key - CheckoutService doesn't
+    // know or care which one. Under SIMULATE_BLAST_RADIUS=1, only PhonePe fails; the rest run.
     var upiCheckout = new StrategyAfter.CheckoutService(new StrategyAfter.UpiPaymentStrategy());
     upiCheckout.Checkout(500);
 
     var razorpayCheckout = new StrategyAfter.CheckoutService(new StrategyAfter.RazorpayPaymentStrategy());
     razorpayCheckout.Checkout(1200);
 
-    var phonepeCheckout = new StrategyAfter.CheckoutService(new StrategyAfter.PhonePePaymentStrategy());
-    phonepeCheckout.Checkout(800);
+    try
+    {
+        var phonepeCheckout = new StrategyAfter.CheckoutService(new StrategyAfter.PhonePePaymentStrategy());
+        phonepeCheckout.Checkout(800);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"  [After/PhonePe] isolated failure: {ex.Message}");
+        Console.WriteLine("  [After] UPI + Razorpay already succeeded - only PhonePe is down (blast radius contained).");
+    }
 
     PrintInsight("New payment method? New class. CheckoutService stays untouched.");
 }
